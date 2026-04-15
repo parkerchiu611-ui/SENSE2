@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SENSE — 學校自殺風險早期偵測系統</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-dark: #3d6b52;
+    --green-mid: #6b9e7e;
+    --green-light: #a8c9b5;
+    --green-pale: #e8f2ec;
+    --cream: #faf8f3;
+    --warm-white: #f5f2eb;
+    --text-dark: #1e2d25;
+    --text-mid: #4a5e52;
+    --text-light: #7a9182;
+    --amber: #e8a020;
+    --amber-light: #fdf3e0;
+    --red: #c0392b;
+    --red-light: #fdecea;
+    --blue: #2e6da4;
+    --blue-light: #e8f0f8;
+    --shadow: 0 4px 24px rgba(61,107,82,0.10);
+    --shadow-lg: 0 8px 40px rgba(61,107,82,0.15);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Noto Sans HK', sans-serif;
+    background: var(--cream);
+    color: var(--text-dark);
+    min-height: 100vh;
+  }
+
+  /* ========== HEADER ========== */
+  header {
+    background: var(--green-dark);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.18);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: white;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text { font-size: 20px; font-weight: 700; letter-spacing: 2px; }
+  .logo-sub { font-size: 11px; opacity: 0.7; font-weight: 300; letter-spacing: 1px; }
+
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .nav-tab {
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    color: rgba(255,255,255,0.7);
+    border: none;
+    background: transparent;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .nav-tab:hover { background: rgba(255,255,255,0.1); color: white; }
+  .nav-tab.active { background: rgba(255,255,255,0.2); color: white; }
+  .nav-tab .layer-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 10px;
+    margin-right: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .header-right {
+    display: flex; align-items: center; gap: 12px;
+    color: rgba(255,255,255,0.8);
+    font-size: 13px;
+  }
+  .role-badge {
+    background: rgba(255,255,255,0.15);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: white;
+  }
+
+  /* ========== MAIN LAYOUT ========== */
+  .main { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+  /* ========== CASE PANEL ========== */
+  .case-banner {
+    background: linear-gradient(135deg, #2e5f43 0%, #3d6b52 100%);
+    border-radius: var(--radius);
+    padding: 20px 28px;
+    margin-bottom: 28px;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow-lg);
+  }
+  .case-banner-title { font-size: 14px; font-weight: 700; letter-spacing: 1px; opacity: 0.8; margin-bottom: 4px; }
+  .case-banner-name { font-size: 22px; font-weight: 900; }
+  .case-banner-toggle { font-size: 20px; transition: transform 0.3s; }
+  .case-banner-toggle.open { transform: rotate(180deg); }
+
+  .case-card {
+    background: white;
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+    border: 2px solid var(--green-light);
+    display: none;
+  }
+  .case-card.visible { display: block; }
+  .case-header {
+    background: var(--green-pale);
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--green-light);
+  }
+  .case-header h3 { font-size: 13px; font-weight: 700; color: var(--green-dark); letter-spacing: 1px; }
+  .case-body { padding: 24px 28px; }
+  .case-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .case-section-title {
+    font-size: 12px; font-weight: 700; color: var(--text-light);
+    letter-spacing: 1px; margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .case-item { display: flex; gap: 8px; margin-bottom: 8px; align-items: baseline; }
+  .case-label { font-size: 13px; color: var(--text-light); min-width: 90px; flex-shrink: 0; }
+  .case-value { font-size: 13px; color: var(--text-dark); font-weight: 500; }
+  .case-note {
+    background: var(--amber-light);
+    border-left: 3px solid var(--amber);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    color: var(--text-dark);
+    margin-top: 16px;
+    line-height: 1.6;
+  }
+  .case-note strong { color: var(--amber); }
+  .case-steps {
+    margin-top: 16px;
+    padding: 16px;
+    background: var(--blue-light);
+    border-radius: 10px;
+  }
+  .case-steps h4 { font-size: 13px; font-weight: 700; color: var(--blue); margin-bottom: 10px; }
+  .case-step { display: flex; gap: 10px; margin-bottom: 8px; font-size: 13px; color: var(--text-dark); }
+  .step-num {
+    width: 22px; height: 22px; background: var(--blue); color: white;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+
+  /* ========== SECTION PAGES ========== */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ========== LAYER HEADER ========== */
+  .layer-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+  .layer-num {
+    width: 56px; height: 56px;
+    background: var(--green-dark);
+    border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: white;
+    flex-shrink: 0;
+  }
+  .layer-num .ln { font-size: 22px; font-weight: 900; line-height: 1; }
+  .layer-num .lt { font-size: 9px; font-weight: 500; opacity: 0.7; letter-spacing: 1px; }
+  .layer-info h2 { font-size: 24px; font-weight: 900; color: var(--text-dark); margin-bottom: 4px; }
+  .layer-info p { font-size: 14px; color: var(--text-mid); line-height: 1.5; }
+
+  /* ========== CARDS ========== */
+  .card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 1px;
+    color: var(--text-light); text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before {
+    content: '';
+    width: 4px; height: 16px;
+    background: var(--green-dark);
+    border-radius: 2px;
+    display: block;
+  }
+
+  /* ========== FORM ELEMENTS ========== */
+  .form-group { margin-bottom: 22px; }
+  .form-label {
+    display: block;
+    font-size: 14px; font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 8px;
+  }
+  .form-sublabel {
+    display: block;
+    font-size: 12px; color: var(--text-light);
+    margin-bottom: 8px; margin-top: -4px;
+  }
+  .form-input, .form-select {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1.5px solid #dde8e2;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text-dark);
+    background: white;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--green-mid); }
+  textarea.form-input { resize: vertical; min-height: 100px; line-height: 1.6; }
+  
+  /* PHQ-2 radio */
+  .phq-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .phq-option { flex: 1; min-width: 140px; }
+  .phq-option input { display: none; }
+  .phq-option label {
+    display: flex; align-items: center; justify-content: center;
+    padding: 12px 8px;
+    border: 1.5px solid #dde8e2;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    transition: all 0.2s;
+    color: var(--text-mid);
+    line-height: 1.4;
+  }
+  .phq-option input:checked + label {
+    border-color: var(--green-dark);
+    background: var(--green-pale);
+    color: var(--green-dark);
+  }
+  .phq-option label:hover { border-color: var(--green-mid); }
+
+  /* Mood slider */
+  .mood-slider-wrap { position: relative; padding: 8px 0; }
+  .mood-emojis {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 22px;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, #c0392b, #e8a020, #6b9e7e, #3d6b52);
+    outline: none;
+    -webkit-appearance: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--green-dark);
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    border: 3px solid white;
+  }
+  .mood-value-display {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--green-dark);
+  }
+  .mood-labels {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--text-light);
+    margin-top: 6px;
+  }
+
+  /* NLP output */
+  .nlp-box {
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: var(--green-pale);
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--text-mid);
+    min-height: 44px;
+    transition: all 0.3s;
+  }
+  .nlp-box.flagged {
+    background: var(--red-light);
+    border: 1.5px solid #e57373;
+  }
+  .nlp-keyword {
+    display: inline-block;
+    background: #e57373;
+    color: white;
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin: 2px;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .nlp-safe { color: var(--green-dark); }
+
+  /* Submit button */
+  .btn {
+    padding: 14px 28px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .btn-primary {
+    background: var(--green-dark);
+    color: white;
+  }
+  .btn-primary:hover { background: #2e5f43; transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn-secondary {
+    background: var(--green-pale);
+    color: var(--green-dark);
+    border: 1.5px solid var(--green-light);
+  }
+  .btn-secondary:hover { background: var(--green-light); }
+  .btn-danger {
+    background: var(--red);
+    color: white;
+  }
+  .btn-danger:hover { background: #a93226; }
+  .btn-amber {
+    background: var(--amber);
+    color: white;
+  }
+
+  /* ========== RISK METER ========== */
+  .risk-meter-wrap {
+    text-align: center;
+    padding: 20px;
+  }
+  .risk-circle {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    margin: 0 auto 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 36px; font-weight: 900;
+    transition: all 0.5s;
+    border: 6px solid;
+  }
+  .risk-circle .risk-label { font-size: 11px; font-weight: 600; margin-top: 2px; letter-spacing: 1px; }
+  .risk-low { background: #e8f5ee; color: var(--green-dark); border-color: var(--green-mid); }
+  .risk-moderate { background: var(--amber-light); color: #b8720a; border-color: var(--amber); }
+  .risk-high { background: var(--red-light); color: var(--red); border-color: #e57373; animation: pulse 1.5s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(192,57,43,0.4); }
+    50% { box-shadow: 0 0 0 12px rgba(192,57,43,0); }
+  }
+
+  /* ========== LAYER 2 BEHAVIORAL ========== */
+  .behavior-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .behavior-item {
+    padding: 16px;
+    border: 1.5px solid #dde8e2;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .behavior-item:hover { border-color: var(--green-mid); background: var(--green-pale); }
+  .behavior-item.selected { border-color: var(--red); background: var(--red-light); }
+  .behavior-icon { font-size: 20px; margin-bottom: 8px; }
+  .behavior-label { font-size: 13px; font-weight: 600; color: var(--text-dark); margin-bottom: 4px; }
+  .behavior-sub { font-size: 12px; color: var(--text-light); }
+
+  /* Dropdown severity */
+  .severity-select {
+    margin-top: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid #dde8e2;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: inherit;
+    color: var(--text-dark);
+    background: white;
+  }
+  .behavior-item.selected .severity-select { border-color: #e57373; }
+
+  /* ========== RISK SCORE BAR ========== */
+  .score-bar-wrap { margin: 20px 0; }
+  .score-bar-track {
+    height: 18px;
+    background: #eee;
+    border-radius: 9px;
+    overflow: hidden;
+    position: relative;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 9px;
+    transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.5s;
+    background: var(--green-mid);
+  }
+  .score-bar-labels {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--text-light);
+    margin-top: 6px;
+  }
+  .score-bar-markers {
+    display: flex; position: relative; height: 12px; margin-bottom: 4px;
+  }
+  .score-marker {
+    position: absolute;
+    width: 2px; height: 12px;
+    background: #ccc;
+    transform: translateX(-1px);
+  }
+  .score-marker-label {
+    position: absolute;
+    font-size: 10px; color: var(--text-light);
+    transform: translateX(-50%);
+    top: -16px;
+  }
+
+  /* ========== LAYER 3 ALERTS ========== */
+  .alert-card {
+    border-radius: var(--radius);
+    padding: 0;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .alert-head {
+    padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer;
+  }
+  .alert-head-left { display: flex; align-items: center; gap: 14px; }
+  .alert-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: white;
+    flex-shrink: 0;
+  }
+  .alert-info h4 { font-size: 15px; font-weight: 700; }
+  .alert-info p { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+  .risk-chip {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .chip-high { background: var(--red); color: white; }
+  .chip-moderate { background: var(--amber); color: white; }
+  .chip-low { background: var(--green-mid); color: white; }
+
+  .alert-body {
+    padding: 20px;
+    border-top: 1px solid rgba(0,0,0,0.08);
+    background: white;
+    display: none;
+  }
+  .alert-body.open { display: block; }
+
+  /* Timeline */
+  .timeline { margin: 16px 0; }
+  .tl-item {
+    display: flex; gap: 16px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: 19px; top: 36px;
+    width: 2px; bottom: -16px;
+    background: #eee;
+  }
+  .tl-item:last-child::before { display: none; }
+  .tl-dot {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    z-index: 1;
+  }
+  .tl-content { flex: 1; padding-top: 8px; }
+  .tl-title { font-size: 13px; font-weight: 700; color: var(--text-dark); }
+  .tl-sub { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+
+  .observation-form { margin-top: 20px; }
+  .obs-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .obs-label { flex: 1; font-size: 13px; color: var(--text-dark); }
+  .obs-options { display: flex; gap: 6px; }
+  .obs-opt {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid #dde8e2;
+    background: white;
+    color: var(--text-mid);
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .obs-opt.normal:hover, .obs-opt.normal.sel { border-color: var(--green-mid); background: var(--green-pale); color: var(--green-dark); }
+  .obs-opt.concern:hover, .obs-opt.concern.sel { border-color: var(--amber); background: var(--amber-light); color: #8a5a00; }
+  .obs-opt.critical:hover, .obs-opt.critical.sel { border-color: var(--red); background: var(--red-light); color: var(--red); }
+
+  /* ========== STATUS STRIP ========== */
+  .status-strip {
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    display: flex; align-items: center; gap: 10px;
+    margin: 12px 0;
+  }
+  .status-strip.info { background: var(--blue-light); color: var(--blue); }
+  .status-strip.warn { background: var(--amber-light); color: #8a5a00; }
+  .status-strip.alert { background: var(--red-light); color: var(--red); }
+  .status-strip.success { background: var(--green-pale); color: var(--green-dark); }
+
+  /* ========== RESULT PANEL ========== */
+  .result-panel {
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-top: 20px;
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+  .result-panel.visible { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+
+  /* ========== TAGS ========== */
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+    margin: 3px;
+  }
+  .tag-green { background: var(--green-pale); color: var(--green-dark); }
+  .tag-red { background: var(--red-light); color: var(--red); }
+  .tag-amber { background: var(--amber-light); color: #8a5a00; }
+
+  /* ========== COMBINED DASHBOARD ========== */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .stat-num { font-size: 36px; font-weight: 900; color: var(--green-dark); line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--text-light); margin-top: 4px; font-weight: 500; }
+
+  /* ========== RESPONSIVE ========== */
+  @media (max-width: 768px) {
+    .behavior-grid, .case-grid, .dashboard-grid { grid-template-columns: 1fr; }
+    .nav-tabs { display: none; }
+    header { padding: 0 16px; }
+    .main { padding: 20px 16px; }
+  }
+
+  /* ========== FOOTER NAV ========== */
+  .page-nav {
+    display: flex; gap: 12px; margin-top: 8px; justify-content: flex-end;
+  }
+
+  /* highlight textarea */
+  .highlight-wrap { position: relative; }
+  
+  /* progress dots */
+  .progress-dots {
+    display: flex; gap: 6px; margin-bottom: 20px; align-items: center;
+  }
+  .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #dde8e2;
+    transition: all 0.3s;
+  }
+  .dot.done { background: var(--green-dark); }
+  .dot.active { background: var(--green-mid); width: 24px; border-radius: 5px; }
+  .progress-label { font-size: 12px; color: var(--text-light); margin-left: 8px; }
+
+  /* Divider */
+  .divider { border: none; border-top: 1.5px solid #eee; margin: 20px 0; }
+
+  /* ========== LAYER 1 SUBMIT RESULT ========== */
+  #l1-result { display: none; }
+  #l1-result.show { display: block; animation: fadeIn 0.4s ease; }
+
+  .submitted-check {
+    width: 56px; height: 56px;
+    background: var(--green-pale);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    margin: 0 auto 16px;
+  }
+
+  /* Instruction box */
+  .instruction-box {
+    background: var(--blue-light);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--blue);
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+
+  /* ========== MODAL ========== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: none;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white;
+    border-radius: var(--radius);
+    padding: 32px;
+    max-width: 480px;
+    width: 90%;
+    animation: fadeIn 0.3s ease;
+  }
+  .modal h3 { font-size: 20px; font-weight: 900; margin-bottom: 12px; color: var(--red); }
+  .modal p { font-size: 14px; line-height: 1.7; color: var(--text-mid); margin-bottom: 20px; }
+  .modal-actions { display: flex; gap: 10px; }
+
+</style>
+</head>
+<body>
+
+<!-- ========== HEADER ========== -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🌱</div>
+    <div>
+      <div class="logo-text">SENSE</div>
+      <div class="logo-sub">Smart Early Notice System for Educators</div>
+    </div>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('page-case')">📋 測試個案</button>
+    <button class="nav-tab" onclick="showPage('page-l1')"><span class="layer-badge">L1</span>學生自評</button>
+    <button class="nav-tab" onclick="showPage('page-l2')"><span class="layer-badge">L2</span>行為分析</button>
+    <button class="nav-tab" onclick="showPage('page-l3')"><span class="layer-badge">L3</span>介入追蹤</button>
+  </nav>
+  <div class="header-right">
+    <div class="role-badge">👤 社工視角</div>
+  </div>
+</header>
+
+<!-- ========== MODAL ========== -->
+<div class="modal-overlay" id="alert-modal">
+  <div class="modal">
+    <h3>🚨 高風險警報</h3>
+    <p>系統偵測到高風險訊號。請在 <strong>24小時內</strong> 聯絡班主任並進行跟進評估。本個案已記錄在追蹤系統。</p>
+    <div class="modal-actions">
+      <button class="btn btn-danger" onclick="closeModal(); showPage('page-l3')">立即查看 Layer 3</button>
+      <button class="btn btn-secondary" onclick="closeModal()">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MAIN ========== -->
+<div class="main">
+
+  <!-- ===== PAGE: TEST CASE ===== -->
+  <div class="page active" id="page-case">
+    <div class="layer-header">
+      <div class="layer-num" style="background:#2e5f43;">
+        <div class="ln">📋</div>
+      </div>
+      <div class="layer-info">
+        <h2>模擬測試指南</h2>
+        <p>請參閱以下個案，按照步驟在三個層次的系統中輸入資料，體驗 SENSE 如何識別風險。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">個案檔案</div>
+      <div class="case-grid">
+        <div>
+          <div class="case-section-title">學生基本資料</div>
+          <div class="case-item"><span class="case-label">姓名</span><span class="case-value">陳小明（化名）</span></div>
+          <div class="case-item"><span class="case-label">年級</span><span class="case-value">中二（約14歲）</span></div>
+          <div class="case-item"><span class="case-label">性別</span><span class="case-value">男</span></div>
+          <div class="case-item"><span class="case-label">班別</span><span class="case-value">2A</span></div>
+          <div class="case-item"><span class="case-label">居住情況</span><span class="case-value">與父母及妹妹同住</span></div>
+          <br>
+          <div class="case-section-title">背景</div>
+          <div class="case-item"><span class="case-label">家庭狀況</span><span class="case-value">父母近期常吵架，關係緊張</span></div>
+          <div class="case-item"><span class="case-label">學業</span><span class="case-value">成績中等，最近明顯下滑</span></div>
+          <div class="case-item"><span class="case-label">社交</span><span class="case-value">原有2-3位好友，最近疏遠</span></div>
+        </div>
+        <div>
+          <div class="case-section-title">近期異常行為（過去3週）</div>
+          <div class="case-item" style="margin-bottom:10px"><span class="case-label">出席率</span><span class="case-value">5次無故缺席，3次遲到</span></div>
+          <div class="case-item" style="margin-bottom:10px"><span class="case-label">校醫室</span><span class="case-value">6次因頭痛/肚痛求診（以往很少）</span></div>
+          <div class="case-item" style="margin-bottom:10px"><span class="case-label">功課</span><span class="case-value">連續2週未交功課（以往準時交）</span></div>
+          <div class="case-item" style="margin-bottom:10px"><span class="case-label">課外活動</span><span class="case-value">突然退出籃球隊及圖書館義工</span></div>
+          <div class="case-item" style="margin-bottom:10px"><span class="case-label">外觀</span><span class="case-value">儀容開始散漫，眼圈明顯</span></div>
+          <div class="case-item"><span class="case-label">課堂表現</span><span class="case-value">常發呆，對問題無反應</span></div>
+        </div>
+      </div>
+      <div class="case-note">
+        <strong>⚠️ 重要提示：</strong> 小明從未主動求助，但兩週前曾向同學說「唔知做人有咩意思」、「好攰，想消失」。同學並未告訴老師。
+      </div>
+      <div class="case-steps">
+        <h4>📌 試用步驟</h4>
+        <div class="case-step"><div class="step-num">1</div><div>前往「Layer 1 學生自評」，以小明身份填寫問卷。在情緒描述欄輸入：「最近好攰，覺得做人冇意思，想消失」</div></div>
+        <div class="case-step"><div class="step-num">2</div><div>前往「Layer 2 行為分析」，根據以上行為資料勾選各項指標，觀察風險分數變化</div></div>
+        <div class="case-step"><div class="step-num">3</div><div>前往「Layer 3 介入追蹤」，查看系統自動生成的警報及介入指引，填寫教師觀察表</div></div>
+      </div>
+    </div>
+
+    <div class="page-nav">
+      <button class="btn btn-primary" onclick="showPage('page-l1')">開始 → Layer 1 學生自評</button>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: LAYER 1 ===== -->
+  <div class="page" id="page-l1">
+    <div class="layer-header">
+      <div class="layer-num">
+        <div class="ln">L1</div>
+        <div class="lt">UNIVERSAL</div>
+      </div>
+      <div class="layer-info">
+        <h2>學生健康自評平台</h2>
+        <p>每兩週一次的匿名心理健康檢查。所有學生均需填寫。資料經 AI 分析後如觸發警報，才會通知社工。</p>
+      </div>
+    </div>
+
+    <div class="instruction-box">
+      💡 <strong>試用提示：</strong> 請以「陳小明」身份填寫。在「本週感受」欄輸入：<em>「最近好攰，覺得做人冇意思，想消失」</em>，觀察 NLP 系統偵測反應。
+    </div>
+
+    <div id="l1-form-wrap">
+      <div class="card">
+        <div class="card-title">基本資料</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">年級 / 班別</label>
+            <select class="form-select">
+              <option>中一</option><option selected>中二</option><option>中三</option><option>中四</option><option>中五</option><option>中六</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">班別</label>
+            <select class="form-select">
+              <option selected>A班</option><option>B班</option><option>C班</option><option>D班</option>
+            </select>
+          </div>
+        </div>
+        <div class="status-strip info" style="margin-top:16px;margin-bottom:0">
+          🔒 本問卷完全匿名。若系統發現高風險訊號，社工將透過學號作出跟進，學生不會被直接告知。
+        </div>
+      </div>
+
+      <!-- PHQ-2 -->
+      <div class="card">
+        <div class="card-title">情緒狀態評估（PHQ-2）</div>
+        <p style="font-size:13px;color:var(--text-light);margin-bottom:20px;">在過去兩週內，以下情況出現了多少次？</p>
+
+        <div class="form-group">
+          <label class="form-label">1. 感到情緒低落、沮喪或無望</label>
+          <div class="phq-row">
+            <div class="phq-option"><input type="radio" name="phq1" id="phq1-0" value="0"><label for="phq1-0">完全沒有</label></div>
+            <div class="phq-option"><input type="radio" name="phq1" id="phq1-1" value="1"><label for="phq1-1">幾天</label></div>
+            <div class="phq-option"><input type="radio" name="phq1" id="phq1-2" value="2"><label for="phq1-2">超過一半天數</label></div>
+            <div class="phq-option"><input type="radio" name="phq1" id="phq1-3" value="3"><label for="phq1-3">幾乎每天</label></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">2. 對事物失去興趣或樂趣</label>
+          <div class="phq-row">
+            <div class="phq-option"><input type="radio" name="phq2" id="phq2-0" value="0"><label for="phq2-0">完全沒有</label></div>
+            <div class="phq-option"><input type="radio" name="phq2" id="phq2-1" value="1"><label for="phq2-1">幾天</label></div>
+            <div class="phq-option"><input type="radio" name="phq2" id="phq2-2" value="2"><label for="phq2-2">超過一半天數</label></div>
+            <div class="phq-option"><input type="radio" name="phq2" id="phq2-3" value="3"><label for="phq2-3">幾乎每天</label></div>
+          </div>
+        </div>
+
+        <div id="phq-score-display" style="display:none" class="status-strip warn">
+          PHQ-2 總分：<strong id="phq-score-val">0</strong> / 6 — 分數 ≥ 3 將觸發社工複核
+        </div>
+      </div>
+
+      <!-- Mood Scale -->
+      <div class="card">
+        <div class="card-title">情緒溫度計</div>
+        <label class="form-label">你今日的心情分數是？</label>
+        <div class="mood-slider-wrap">
+          <div class="mood-emojis">
+            <span title="極差">😭</span><span title="很差">😢</span><span title="不好">😟</span>
+            <span title="一般">😐</span><span title="還好">🙂</span><span title="不錯">😊</span>
+            <span title="很好">😄</span><span title="非常好">🥰</span><span title="超好">🤩</span><span title="極佳">🎉</span>
+          </div>
+          <input type="range" id="mood-slider" min="1" max="10" value="5" oninput="updateMood(this.value)">
+          <div class="mood-value-display" id="mood-display">5</div>
+          <div class="mood-labels"><span>1 — 非常差</span><span>10 — 非常好</span></div>
+        </div>
+      </div>
+
+      <!-- Open-ended NLP -->
+      <div class="card">
+        <div class="card-title">本週感受（開放式）</div>
+        <div class="form-group">
+          <label class="form-label">你這個星期有什麼感受或想分享的？（可選填）</label>
+          <span class="form-sublabel">你的回覆會保密。系統只會在偵測到嚴重訊號時通知社工。</span>
+          <textarea class="form-input" id="open-text" placeholder="可以用廣東話、普通話或英文填寫..." oninput="runNLP(this.value)" rows="4"></textarea>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-light);margin-bottom:8px;">🤖 NLP 即時分析</div>
+          <div class="nlp-box" id="nlp-output">
+            <span class="nlp-safe">⏳ 等待輸入…</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div style="font-size:13px;color:var(--text-light);">所有資料均經加密傳送，符合香港個人資料（私隱）條例</div>
+        <button class="btn btn-primary" onclick="submitL1()">提交問卷 →</button>
+      </div>
+    </div>
+
+    <!-- L1 Result -->
+    <div id="l1-result">
+      <div class="card" style="text-align:center;padding:40px;">
+        <div class="submitted-check" id="submit-icon">✅</div>
+        <h3 id="submit-title" style="font-size:20px;font-weight:900;margin-bottom:8px;">問卷已提交</h3>
+        <p id="submit-msg" style="font-size:14px;color:var(--text-mid);margin-bottom:24px;"></p>
+        <div id="submit-alert-box"></div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px;">
+          <button class="btn btn-secondary" onclick="resetL1()">重新填寫</button>
+          <button class="btn btn-primary" onclick="showPage('page-l2')">繼續 → Layer 2 行為分析</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: LAYER 2 ===== -->
+  <div class="page" id="page-l2">
+    <div class="layer-header">
+      <div class="layer-num">
+        <div class="ln">L2</div>
+        <div class="lt">SELECTIVE</div>
+      </div>
+      <div class="layer-info">
+        <h2>行為數據分析系統</h2>
+        <p>AI 持續監察學生行為數據，與個人基線比較。本頁面模擬 AI 分析過程，供測試者了解系統運作。</p>
+      </div>
+    </div>
+
+    <div class="instruction-box">
+      💡 <strong>試用提示：</strong> 請根據小明的個案資料，勾選以下各項異常行為，並選擇嚴重程度，觀察右側風險評分實時更新。
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start;">
+      <div>
+        <div class="card">
+          <div class="card-title">出席記錄異常</div>
+          <div class="behavior-grid">
+            <div class="behavior-item" id="b-attend-1" data-base="15" onclick="toggleBehavior('b-attend-1')">
+              <div class="behavior-icon">📅</div>
+              <div class="behavior-label">無故缺席增加</div>
+              <div class="behavior-sub">過去3週 ≥3次無故缺席</div>
+              <select class="severity-select" onclick="event.stopPropagation()" onchange="updateSeverity('b-attend-1',this.value)">
+                <option value="0" selected>沒有</option>
+                <option value="1">輕微 (1-2次)</option>
+                <option value="1.5">中等 (3-4次)</option>
+                <option value="2">嚴重 (5次+)</option>
+              </select>
+            </div>
+            <div class="behavior-item" id="b-attend-2" data-base="8" onclick="toggleBehavior('b-attend-2')">
+              <div class="behavior-icon">⏰</div>
+              <div class="behavior-label">頻繁遲到</div>
+              <div class="behavior-sub">過去2週 ≥3次遲到</div>
+              <select class="severity-select" onclick="event.stopPropagation()" onchange="updateSeverity('b-attend-2',this.value)">
+                <option value="0" selected>沒有</option>
+                <option value="1">輕微</option>
+                <option value="1.5">中等</option>
+                <option value="2">嚴重</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">校醫室求診記錄</div>
+          <div class="behavior-grid">
+            <div class="behavior-item" id="b-health-1" data-base="20" onclick="toggleBehavior('b-health-1')">
+              <div class="behavior-icon">🏥</div>
+              <div class="behavior-label">求診次數急增</div>
+              <div class="behavior-sub">過去3週 ≥5次，以往甚少求診</div>
+              <select class="severity-select" onclick="event.stopPropagation()" onchange="updateSeverity('b-health-1',this.value)">
+                <option value="0" selected>沒有</option>
+                <option value="1">輕微 (2-3次)</option>
+                <option value="1.5">中等 (4-5次)</option>
+                <option value="2">嚴重 (6次+)</option>
+              </select>
+            </div>
+            <div class="behavior-item" id="b-health-2" data-base="10" onclick="toggleBehavior('b-health-2')">
+              <div class="behavior-icon">🤕</div>
+              <div class="behavior-label">主訴不明原因痛症</div>
+              <div class="behavior-sub">頭痛、肚痛等，無明顯生理原因</div>
+              <select class="severity-select" onclick="event.stopPropagation()" onchange="updateSeverity('b-health-2',this.value)">
+                <option value="0" selected>沒有</option>
+                <option value="1">偶爾</option>
+                <option value="1.5">頻繁</option>
+                <option value="2">每次</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">學習管理系統異常</div>
+          <div class="behavior-grid">
+            <div class="behavior-item" id="b-lms-1" data-base="18" onclick="toggleBehavior('b-lms-1')">
+              <div class="behavior-icon">📚</div>
+              <div class="behavior-label">近兩星期功課未交或遲交次數急增</div>
+              <div class="behavior-sub">連續2週未交或遲交，與過往基線差距大</div>
+              <select class="severity-select" onclick="event.stopPropagation()" onchange="updateSeverity('b-lms-1',this.value)">
+                <option value="0" selected>沒有</option>
+                <option value="1">輕微(1-2次)</option>
+                <option value="1.5">中等(3-4次)</option>
+                <option value="2">嚴重(5次或以上)</option>
+              </select>
+            </div>
+            <div class="behavior-item" id="b-lms-2" data-base="12" onclick="toggleBehavior('b-lms-2')">
+              <div class="behavior-icon">💻</div>
+              <div class="behavior-label">系統登入頻率下降</div>
+              <div class="behavior-sub">網上平台活躍度較基線降低50%+</div>
+              <select class="severity-select" onclick="event.stopPropagation()" onchange="updateSeverity('b-lms-2',this.value)">
+                <option value="0" selected>沒有</option>
+                <option value="1">輕微</option>
+                <option value="1.5">中等</option>
+                <option value="2">嚴重</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">課外活動及興趣變化</div>
+          <div class="behavior-grid">
+            <div class="behavior-item" id="b-extra-1" data-base="15" onclick="toggleBehavior('b-extra-1')">
+              <div class="behavior-icon">🏀</div>
+              <div class="behavior-label">突然退出課外活動</div>
+              <div class="behavior-sub">退出籃球隊/社團/義工等</div>
+              <select class="severity-select" onclick="event.stopPropagation()" onchange="updateSeverity('b-extra-1',this.value)">
+                <option value="0" selected>沒有</option>
+                <option value="1">退出1項</option>
+                <option value="2">退出2項+</option>
+              </select>
+            </div>
+            <div class="behavior-item" id="b-extra-2" data-base="10" onclick="toggleBehavior('b-extra-2')">
+              <div class="behavior-icon">📖</div>
+              <div class="behavior-label">圖書館借閱量驟降</div>
+              <div class="behavior-sub">借閱次數較基線下降明顯</div>
+              <select class="severity-select" onclick="event.stopPropagation()" onchange="updateSeverity('b-extra-2',this.value)">
+                <option value="0" selected>沒有</option>
+                <option value="1">輕微</option>
+                <option value="1.5">中等</option>
+                <option value="2">停止</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">外觀及社交觀察</div>
+          <div class="behavior-grid">
+            <div class="behavior-item" id="b-social-1" data-base="12" onclick="toggleBehavior('b-social-1')">
+              <div class="behavior-icon">👤</div>
+              <div class="behavior-label">儀容衛生明顯下滑</div>
+              <div class="behavior-sub">衣著散漫、明顯疲態、眼圈深重</div>
+              <select class="severity-select" onclick="event.stopPropagation()" onchange="updateSeverity('b-social-1',this.value)">
+                <option value="0" selected>沒有</option>
+                <option value="1">輕微</option>
+                <option value="1.5">明顯</option>
+                <option value="2">嚴重</option>
+              </select>
+            </div>
+            <div class="behavior-item" id="b-social-2" data-base="12" onclick="toggleBehavior('b-social-2')">
+              <div class="behavior-icon">🤝</div>
+              <div class="behavior-label">社交退縮，疏離同學</div>
+              <div class="behavior-sub">午飯獨坐、課間不與人交流</div>
+              <select class="severity-select" onclick="event.stopPropagation()" onchange="updateSeverity('b-social-2',this.value)">
+                <option value="0" selected>沒有</option>
+                <option value="1">偶爾</option>
+                <option value="1.5">頻繁</option>
+                <option value="2">持續</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="page-nav">
+          <button class="btn btn-secondary" onclick="showPage('page-l1')">← Layer 1</button>
+          <button class="btn btn-primary" onclick="showPage('page-l3')">繼續 → Layer 3 介入追蹤</button>
+        </div>
+      </div>
+
+      <!-- Risk Score Panel (sticky) -->
+      <div style="position:sticky;top:80px;">
+        <div class="card">
+          <div class="card-title">AI 風險評分</div>
+          <div class="risk-meter-wrap">
+            <div class="risk-circle risk-low" id="risk-circle">
+              <span id="risk-num">0</span>
+              <span class="risk-label" id="risk-label">低風險</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-light);margin-bottom:16px;">分數 0-100，以個人基線比較</div>
+          </div>
+          <div class="score-bar-wrap">
+            <div class="score-bar-markers">
+              <div class="score-marker" style="left:40%"><span class="score-marker-label">40</span></div>
+              <div class="score-marker" style="left:70%"><span class="score-marker-label">70</span></div>
+              <div class="score-marker" style="left:80%"><span class="score-marker-label">80</span></div>
+            </div>
+            <div class="score-bar-track">
+              <div class="score-bar-fill" id="score-bar" style="width:0%"></div>
+            </div>
+            <div class="score-bar-labels">
+              <span>0 — 正常</span><span>80+ 觸發複核</span>
+            </div>
+          </div>
+          <hr class="divider">
+          <div id="flagged-items" style="font-size:13px;color:var(--text-mid);">尚未選取任何行為指標</div>
+        </div>
+
+        <!-- Threshold guide -->
+        <div class="card" style="padding:20px;">
+          <div class="card-title">閾值說明</div>
+          <div style="font-size:12px;color:var(--text-mid);line-height:1.8;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="width:12px;height:12px;border-radius:50%;background:var(--green-mid);display:inline-block;"></span> 0–39：正常波動</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="width:12px;height:12px;border-radius:50%;background:var(--amber);display:inline-block;"></span> 40–79：需關注，加強觀察</div>
+            <div style="display:flex;align-items:center;gap:8px;"><span style="width:12px;height:12px;border-radius:50%;background:var(--red);display:inline-block;"></span> 80+：觸發社工人工複核</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: LAYER 3 ===== -->
+  <div class="page" id="page-l3">
+    <div class="layer-header">
+      <div class="layer-num">
+        <div class="ln">L3</div>
+        <div class="lt">INDICATED</div>
+      </div>
+      <div class="layer-info">
+        <h2>介入追蹤及教師觀察</h2>
+        <p>社工視角：查看高風險警報、啟動教師觀察表、追蹤跟進進度。</p>
+      </div>
+    </div>
+
+    <!-- Dashboard Stats -->
+    <div class="dashboard-grid">
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--red)">1</div>
+        <div class="stat-label">🚨 高風險警報</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--amber)">2</div>
+        <div class="stat-label">⚠️ 需關注個案</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">156</div>
+        <div class="stat-label">✅ 本週已檢查學生</div>
+      </div>
+    </div>
+
+    <!-- HIGH RISK ALERT -->
+    <div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--text-light);letter-spacing:1px;">🚨 高風險警報</div>
+    <div class="alert-card" style="border: 2px solid var(--red);">
+      <div class="alert-head" style="background:var(--red-light);" onclick="toggleAlert('alert-ming')">
+        <div class="alert-head-left">
+          <div class="alert-avatar" style="background:var(--red);">陳</div>
+          <div class="alert-info" style="color:var(--text-dark);">
+            <h4>陳小明（化名）</h4>
+            <p>中二 A班 · 學號 #20240023 · ⚡ Layer 1 + Layer 2 雙重觸發</p>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="risk-chip chip-high">高風險 87/100</span>
+          <span style="color:var(--red);font-size:13px;font-weight:600;">▼ 展開</span>
+        </div>
+      </div>
+      <div class="alert-body open" id="alert-ming">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--text-light);margin-bottom:10px;letter-spacing:1px;">LAYER 1 觸發原因</div>
+            <div class="tag tag-red">🔴 NLP 偵測高風險詞彙</div>
+            <div class="tag tag-red">🔴 PHQ-2 分數 ≥ 5</div>
+            <div class="tag tag-amber">🟡 情緒評分 ≤ 3/10</div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--text-light);margin-bottom:10px;letter-spacing:1px;">LAYER 2 觸發原因</div>
+            <div class="tag tag-red">🔴 行為風險分 87/100</div>
+            <div class="tag tag-amber">🟡 5項行為指標異常</div>
+            <div class="tag tag-amber">🟡 持續3週偏離基線</div>
+          </div>
+        </div>
+
+        <div style="background:var(--red-light);border-radius:10px;padding:16px;margin-bottom:20px;font-size:13px;color:var(--red);">
+          <strong>⚠️ NLP 偵測到的風險詞彙：</strong>「做人冇意思」「想消失」「好攰」— 系統於 <strong>今日 09:42</strong> 記錄
+        </div>
+
+        <!-- Intervention Timeline -->
+        <div style="font-size:13px;font-weight:700;color:var(--text-dark);margin-bottom:14px;">📋 介入流程追蹤</div>
+        <div class="timeline">
+          <div class="tl-item">
+            <div class="tl-dot" style="background:var(--green-pale);">✅</div>
+            <div class="tl-content">
+              <div class="tl-title">社工收到警報</div>
+              <div class="tl-sub">今日 09:42 · 自動觸發 · 需在24小時內複核</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="background:var(--amber-light);">📝</div>
+            <div class="tl-content">
+              <div class="tl-title">通知班主任，發出教師觀察表</div>
+              <div class="tl-sub" id="teacher-notif-status">⏳ 待完成（見下方）</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="background:#f5f5f5;">👁️</div>
+            <div class="tl-content">
+              <div class="tl-title">班主任觀察3天（不直接接觸學生）</div>
+              <div class="tl-sub">待步驟2完成後啟動</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="background:#f5f5f5;">💬</div>
+            <div class="tl-content">
+              <div class="tl-title">社工與學生進行簡短面談</div>
+              <div class="tl-sub">待觀察期後進行</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-dot" style="background:#f5f5f5;">📞</div>
+            <div class="tl-content">
+              <div class="tl-title">如風險持續：通知家長 + 外部轉介</div>
+              <div class="tl-sub">視乎評估結果決定</div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <!-- Teacher Observation Form -->
+        <div style="font-size:14px;font-weight:700;color:var(--text-dark);margin-bottom:4px;">📋 教師觀察表（班主任填寫）</div>
+        <div style="font-size:12px;color:var(--text-light);margin-bottom:16px;">請在不直接詢問學生的情況下，觀察以下5個維度（觀察期：3天）</div>
+
+        <div class="observation-form">
+          <div class="obs-row">
+            <div class="obs-label">1. 情緒狀態（課堂表情、反應）</div>
+            <div class="obs-options">
+              <button class="obs-opt normal" onclick="selectObs(this)">正常</button>
+              <button class="obs-opt concern" onclick="selectObs(this)">需關注</button>
+              <button class="obs-opt critical" onclick="selectObs(this)">嚴重</button>
+            </div>
+          </div>
+          <div class="obs-row">
+            <div class="obs-label">2. 社交互動（與同學的溝通、午飯情況）</div>
+            <div class="obs-options">
+              <button class="obs-opt normal" onclick="selectObs(this)">正常</button>
+              <button class="obs-opt concern" onclick="selectObs(this)">需關注</button>
+              <button class="obs-opt critical" onclick="selectObs(this)">嚴重</button>
+            </div>
+          </div>
+          <div class="obs-row">
+            <div class="obs-label">3. 學業投入（上課專注程度、功課狀況）</div>
+            <div class="obs-options">
+              <button class="obs-opt normal" onclick="selectObs(this)">正常</button>
+              <button class="obs-opt concern" onclick="selectObs(this)">需關注</button>
+              <button class="obs-opt critical" onclick="selectObs(this)">嚴重</button>
+            </div>
+          </div>
+          <div class="obs-row">
+            <div class="obs-label">4. 外觀狀態（儀容、精神、睡眠跡象）</div>
+            <div class="obs-options">
+              <button class="obs-opt normal" onclick="selectObs(this)">正常</button>
+              <button class="obs-opt concern" onclick="selectObs(this)">需關注</button>
+              <button class="obs-opt critical" onclick="selectObs(this)">嚴重</button>
+            </div>
+          </div>
+          <div class="obs-row">
+            <div class="obs-label">5. 言語線索（有否提及負面想法、絕望語句）</div>
+            <div class="obs-options">
+              <button class="obs-opt normal" onclick="selectObs(this)">正常</button>
+              <button class="obs-opt concern" onclick="selectObs(this)">需關注</button>
+              <button class="obs-opt critical" onclick="selectObs(this)">嚴重</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:16px;">
+          <label class="form-label" style="font-size:13px;">其他備注（可選）</label>
+          <textarea class="form-input" rows="3" placeholder="如有其他觀察，請在此補充…"></textarea>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+          <button class="btn btn-primary" onclick="submitObservation()">提交觀察表</button>
+          <button class="btn btn-amber" onclick="escalate()">🚨 即時升級處理</button>
+        </div>
+
+        <div id="obs-result" style="display:none;margin-top:16px;" class="status-strip success">
+          ✅ 觀察表已提交。社工將綜合所有資料進行評估，並於3天後安排面談。
+        </div>
+      </div>
+    </div>
+
+    <!-- MODERATE RISK CASES -->
+    <div style="margin-top:24px;margin-bottom:8px;font-size:13px;font-weight:700;color:var(--text-light);letter-spacing:1px;">⚠️ 需關注個案</div>
+
+    <div class="alert-card" style="border: 1.5px solid var(--amber);">
+      <div class="alert-head" style="background:var(--amber-light);" onclick="toggleAlert('alert-b')">
+        <div class="alert-head-left">
+          <div class="alert-avatar" style="background:var(--amber);">李</div>
+          <div class="alert-info" style="color:var(--text-dark);">
+            <h4>李同學（化名）</h4>
+            <p>中三 B班 · 學號 #20240041 · Layer 2 單獨觸發</p>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="risk-chip chip-moderate">中等風險 58/100</span>
+          <span style="color:var(--amber);font-size:13px;font-weight:600;">▼ 展開</span>
+        </div>
+      </div>
+      <div class="alert-body" id="alert-b">
+        <div class="tag tag-amber">🟡 出席率下降</div>
+        <div class="tag tag-amber">🟡 課外活動退出</div>
+        <div class="tag tag-green">🟢 Layer 1 無觸發</div>
+        <div class="status-strip warn" style="margin-top:14px;">建議加強觀察，下次 Layer 1 問卷填寫時重點留意。</div>
+        <button class="btn btn-secondary" style="margin-top:12px;">📝 加入觀察名單</button>
+      </div>
+    </div>
+
+    <div class="alert-card" style="border: 1.5px solid var(--amber);">
+      <div class="alert-head" style="background:var(--amber-light);" onclick="toggleAlert('alert-c')">
+        <div class="alert-head-left">
+          <div class="alert-avatar" style="background:#d4a020;">張</div>
+          <div class="alert-info" style="color:var(--text-dark);">
+            <h4>張同學（化名）</h4>
+            <p>中一 C班 · 學號 #20240078 · Layer 1 輕度觸發</p>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="risk-chip chip-moderate">中等風險 45/100</span>
+          <span style="color:var(--amber);font-size:13px;font-weight:600;">▼ 展開</span>
+        </div>
+      </div>
+      <div class="alert-body" id="alert-c">
+        <div class="tag tag-amber">🟡 PHQ-2 分數 3/6</div>
+        <div class="tag tag-amber">🟡 情緒評分 4/10</div>
+        <div class="tag tag-green">🟢 行為數據無異常</div>
+        <div class="status-strip info" style="margin-top:14px;">建議社工主動關心，於下次問卷後再評估是否需要升級。</div>
+        <button class="btn btn-secondary" style="margin-top:12px;">📅 安排非正式聊天</button>
+      </div>
+    </div>
+
+    <div class="page-nav" style="margin-top:20px;">
+      <button class="btn btn-secondary" onclick="showPage('page-l2')">← Layer 2</button>
+      <button class="btn btn-primary" onclick="showPage('page-case')">🔄 重新開始測試</button>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ============ NAVIGATION ============
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  // update nav
+  const map = {'page-case':0,'page-l1':1,'page-l2':2,'page-l3':3};
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    t.classList.toggle('active', i === map[id]);
+  });
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ============ MOOD SLIDER ============
+function updateMood(val) {
+  document.getElementById('mood-display').textContent = val;
+  const emojis = ['','😭','😢','😟','😟','😐','🙂','😊','😄','🥰','🎉'];
+  document.getElementById('mood-display').textContent = val + ' ' + emojis[val];
+}
+
+// ============ NLP ============
+const NLP_KEYWORDS = {
+  // 廣東話/中文 高風險
+  high: [
+    '死', '自殺', '去死', '尋死', '死亡', '消失', '唔想活', '唔想喺度',
+    '唔想返', '唔想見', '結束生命', '了結', '唔想再', '再見呢個世界',
+    '冇意思', '無意思', '做人冇意思', '活著冇意思', '冇意義', '無意義',
+    '唔想活落去', '活落去', '死唔去', '不如死', '想死', '去死',
+    '割手', '割腕', '傷害自己', '自殘', '跳樓', '燒炭', '食藥', '安眠藥',
+    '遺書', '殺死自己', '不想活了', '自我了斷', '尋短',
+    // 普通話
+    '自杀', '死亡', '消失', '结束生命', '了结', '没有意义', '活着没意思',
+    '不想活', '活不下去', '想死', '割腕', '伤害自己',
+    // 英文
+    'die', 'death', 'suicide', 'kill myself', 'kill myself', 'end it',
+    'end my life', 'disappear', 'no point', 'no reason to live', 'worthless',
+    'want to die', 'better off dead', 'hurt myself', 'cut myself',
+    'goodbye forever', 'no one would miss me', 'tired of living',
+    'can\'t go on', 'nothing matters'
+  ],
+  // 中等風險
+  moderate: [
+    '攰', '好攰', '冇力', '放棄', '絕望', '唔見得人', '無人明白',
+    '無人關心', '冇朋友', '好孤獨', '孤獨', '孤立', '崩潰',
+    '痛苦', '好痛苦', '無望', '絕望', '沮喪', '唔開心', '好唔開心',
+    '憂鬱', '抑鬱', '焦慮', '煩死', '厭倦', '厭煩', '唔想面對',
+    '想逃走', '想逃', '走佬', '冇用', '廢物', '垃圾', '無能',
+    '自責', '好後悔', '恨自己', '討厭自己', 
+    '沒有希望', '辛苦', '好辛苦', '撐唔住', '頂唔順', '壓力大', '好大壓力', '透唔到氣', '無助',
+    // 普通話
+    '放弃', '绝望', '孤独', '崩溃', '痛苦', '忧郁', '抑郁', '焦虑',
+    '厌倦', '没用', '废物', '自责', '恨自己',
+    // 英文
+    'hopeless', 'helpless', 'lonely', 'alone', 'depressed', 'give up',
+    'exhausted', 'tired of everything', 'no one cares', 'hate myself',
+    'worthless', 'burden', 'useless', 'anxious', 'overwhelmed',
+    'can\'t cope', 'breaking down', 'falling apart'
+  ]
+};
+
+function runNLP(text) {
+  const lower = text.toLowerCase();
+  const found_high = [];
+  const found_mod = [];
+
+  NLP_KEYWORDS.high.forEach(kw => {
+    if (lower.includes(kw.toLowerCase()) && !found_high.includes(kw)) {
+      found_high.push(kw);
+    }
+  });
+  NLP_KEYWORDS.moderate.forEach(kw => {
+    if (lower.includes(kw.toLowerCase()) && !found_mod.includes(kw)) {
+      found_mod.push(kw);
+    }
+  });
+
+  const box = document.getElementById('nlp-output');
+  if (text.trim() === '') {
+    box.innerHTML = '<span class="nlp-safe">⏳ 等待輸入…</span>';
+    box.className = 'nlp-box';
+    return;
+  }
+  if (found_high.length > 0) {
+    box.className = 'nlp-box flagged';
+    let html = '🚨 <strong>偵測到高風險詞彙：</strong> ';
+    found_high.forEach(k => { html += `<span class="nlp-keyword">${k}</span>`; });
+    if (found_mod.length > 0) {
+      html += '<br>⚠️ <strong>其他關注詞彙：</strong> ';
+      found_mod.forEach(k => { html += `<span class="nlp-keyword" style="background:#e8a020;">${k}</span>`; });
+    }
+    box.innerHTML = html;
+  } else if (found_mod.length > 0) {
+    box.className = 'nlp-box';
+    box.style.background = '#fdf3e0';
+    box.style.border = '1.5px solid #e8a020';
+    let html = '⚠️ <strong style="color:#8a5a00">偵測到需關注詞彙：</strong> ';
+    found_mod.forEach(k => { html += `<span class="nlp-keyword" style="background:#e8a020;">${k}</span>`; });
+    box.innerHTML = html;
+  } else {
+    box.className = 'nlp-box';
+    box.style.background = '';
+    box.style.border = '';
+    box.innerHTML = '<span class="nlp-safe">✅ 未偵測到風險詞彙</span>';
+  }
+  window._nlpHigh = found_high;
+  window._nlpMod = found_mod;
+}
+
+// ============ PHQ SCORE ============
+document.querySelectorAll('input[name="phq1"], input[name="phq2"]').forEach(r => {
+  r.addEventListener('change', updatePHQ);
+});
+function updatePHQ() {
+  const v1 = parseInt(document.querySelector('input[name="phq1"]:checked')?.value || 0);
+  const v2 = parseInt(document.querySelector('input[name="phq2"]:checked')?.value || 0);
+  const total = v1 + v2;
+  const disp = document.getElementById('phq-score-display');
+  document.getElementById('phq-score-val').textContent = total;
+  if (total > 0) {
+    disp.style.display = 'flex';
+    if (total >= 3) {
+      disp.className = 'status-strip alert';
+      disp.innerHTML = `PHQ-2 總分：<strong>${total}</strong> / 6 — ⚠️ 分數 ≥ 3，系統將觸發社工複核`;
+    } else {
+      disp.className = 'status-strip info';
+      disp.innerHTML = `PHQ-2 總分：<strong>${total}</strong> / 6 — 分數正常`;
+    }
+  } else {
+    disp.style.display = 'none';
+  }
+}
+
+// ============ SUBMIT L1 ============
+function submitL1() {
+  const phq1 = parseInt(document.querySelector('input[name="phq1"]:checked')?.value ?? -1);
+  const phq2 = parseInt(document.querySelector('input[name="phq2"]:checked')?.value ?? -1);
+  const mood = parseInt(document.getElementById('mood-slider').value);
+  const text = document.getElementById('open-text').value;
+  const highKw = window._nlpHigh || [];
+  const modKw = window._nlpMod || [];
+
+  const phqScore = (phq1 >= 0 ? phq1 : 0) + (phq2 >= 0 ? phq2 : 0);
+  const isHighRisk = highKw.length > 0 || phqScore >= 3 || mood <= 2;
+  const isModRisk = modKw.length > 0 || phqScore >= 2 || mood <= 4;
+
+  document.getElementById('l1-form-wrap').style.display = 'none';
+  const result = document.getElementById('l1-result');
+  result.classList.add('show');
+
+  if (isHighRisk) {
+    document.getElementById('submit-icon').textContent = '🚨';
+    document.getElementById('submit-title').textContent = '問卷已提交 — 高風險訊號';
+    document.getElementById('submit-title').style.color = 'var(--red)';
+    document.getElementById('submit-msg').textContent = '系統偵測到高風險訊號，已通知學校社工在24小時內進行複核。你不需要採取任何行動。';
+    document.getElementById('submit-alert-box').innerHTML = `
+      <div class="status-strip alert">
+        <div>
+          <strong>🚨 警報已觸發</strong><br>
+          ${highKw.length > 0 ? `NLP 偵測到：${highKw.map(k=>`<strong>${k}</strong>`).join('、')} · ` : ''}
+          PHQ-2：${phqScore}/6 · 情緒評分：${mood}/10
+        </div>
+      </div>`;
+    setTimeout(() => {
+      document.getElementById('alert-modal').classList.add('open');
+    }, 800);
+  } else if (isModRisk) {
+    document.getElementById('submit-icon').textContent = '⚠️';
+    document.getElementById('submit-title').textContent = '問卷已提交 — 需要關注';
+    document.getElementById('submit-title').style.color = 'var(--amber)';
+    document.getElementById('submit-msg').textContent = '系統記錄到部分需關注訊號，將在下次問卷後再作評估。如你有需要，隨時可聯絡學校社工。';
+    document.getElementById('submit-alert-box').innerHTML = `
+      <div class="status-strip warn">⚠️ PHQ-2：${phqScore}/6 · 情緒評分：${mood}/10 · 需持續關注</div>`;
+  } else {
+    document.getElementById('submit-icon').textContent = '✅';
+    document.getElementById('submit-title').textContent = '問卷已提交 — 一切正常';
+    document.getElementById('submit-title').style.color = 'var(--green-dark)';
+    document.getElementById('submit-msg').textContent = '感謝你的參與！系統未偵測到異常訊號。請繼續保持良好心理健康習慣。';
+    document.getElementById('submit-alert-box').innerHTML = `
+      <div class="status-strip success">✅ PHQ-2：${phqScore}/6 · 情緒評分：${mood}/10 · 未偵測到風險</div>`;
+  }
+}
+
+function resetL1() {
+  document.getElementById('l1-form-wrap').style.display = 'block';
+  document.getElementById('l1-result').classList.remove('show');
+  document.querySelectorAll('input[name="phq1"], input[name="phq2"]').forEach(r => r.checked = false);
+  document.getElementById('mood-slider').value = 5;
+  document.getElementById('mood-display').textContent = '5';
+  document.getElementById('open-text').value = '';
+  document.getElementById('nlp-output').innerHTML = '<span class="nlp-safe">⏳ 等待輸入…</span>';
+  document.getElementById('nlp-output').className = 'nlp-box';
+  document.getElementById('phq-score-display').style.display = 'none';
+  window._nlpHigh = []; window._nlpMod = [];
+}
+
+function closeModal() {
+  document.getElementById('alert-modal').classList.remove('open');
+}
+
+// ============ LAYER 2 BEHAVIOR ============
+const behaviorScores = {};
+const behaviorSeverity = {};
+
+function toggleBehavior(id) {
+  const el = document.getElementById(id);
+  const isSelected = el.classList.contains('selected');
+  const selectEl = el.querySelector('select');
+  
+  if (isSelected) {
+    // 點擊已選中的，變回「沒有」
+    el.classList.remove('selected');
+    selectEl.value = "0";
+    delete behaviorScores[id];
+    delete behaviorSeverity[id];
+  } else {
+    // 點擊未選中的，變為選中狀態
+    el.classList.add('selected');
+    // 如果下拉選單原本是「沒有」，自動跳到第二個選項(即最輕微的選項)
+    if(selectEl.value === "0" && selectEl.options.length > 1) {
+      selectEl.value = selectEl.options[1].value;
+    }
+    behaviorScores[id] = parseFloat(el.getAttribute('data-base'));
+    behaviorSeverity[id] = parseFloat(selectEl.value);
+  }
+  updateRiskScore();
+}
+
+function updateSeverity(id, val) {
+  const el = document.getElementById(id);
+  if (val === "0") {
+    // 如果從選單中選了「沒有」，則取消高亮狀態
+    el.classList.remove('selected');
+    delete behaviorScores[id];
+    delete behaviorSeverity[id];
+  } else {
+    // 若選了其他嚴重程度，則設為選中狀態並計算
+    el.classList.add('selected');
+    behaviorScores[id] = parseFloat(el.getAttribute('data-base'));
+    behaviorSeverity[id] = parseFloat(val);
+  }
+  updateRiskScore();
+}
+
+function updateRiskScore() {
+  let total = 0;
+  const flagged = [];
+  Object.keys(behaviorScores).forEach(id => {
+    const base = behaviorScores[id];
+    const sev = behaviorSeverity[id] || 1;
+    total += base * sev;
+    const el = document.getElementById(id);
+    if (el) flagged.push(el.querySelector('.behavior-label').textContent);
+  });
+  total = Math.min(Math.round(total), 100);
+
+  document.getElementById('risk-num').textContent = total;
+  const bar = document.getElementById('score-bar');
+  bar.style.width = total + '%';
+
+  const circle = document.getElementById('risk-circle');
+  const label = document.getElementById('risk-label');
+
+  if (total >= 80) {
+    circle.className = 'risk-circle risk-high';
+    label.textContent = '高風險';
+    bar.style.background = 'linear-gradient(to right, var(--green-mid), var(--amber), var(--red))';
+  } else if (total >= 40) {
+    circle.className = 'risk-circle risk-moderate';
+    label.textContent = '中等風險';
+    bar.style.background = 'linear-gradient(to right, var(--green-mid), var(--amber))';
+  } else {
+    circle.className = 'risk-circle risk-low';
+    label.textContent = '低風險';
+    bar.style.background = 'var(--green-mid)';
+  }
+
+  const flaggedEl = document.getElementById('flagged-items');
+  if (flagged.length === 0) {
+    flaggedEl.textContent = '尚未選取任何行為指標';
+  } else {
+    flaggedEl.innerHTML = '<strong style="font-size:12px;color:var(--text-light);display:block;margin-bottom:8px;">已標記指標：</strong>' +
+      flagged.map(f => `<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:13px;"><span style="color:var(--red);">●</span> ${f}</div>`).join('');
+  }
+}
+
+// ============ LAYER 3 ============
+function toggleAlert(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+}
+
+function selectObs(btn) {
+  const row = btn.closest('.obs-row');
+  row.querySelectorAll('.obs-opt').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+
+function submitObservation() {
+  document.getElementById('obs-result').style.display = 'flex';
+  document.getElementById('teacher-notif-status').innerHTML = '✅ 已完成 · ' + new Date().toLocaleTimeString('zh-HK');
+  const allSelected = document.querySelectorAll('.obs-opt.sel');
+  const hasCritical = Array.from(allSelected).some(b => b.classList.contains('critical'));
+  if (hasCritical) {
+    document.getElementById('obs-result').className = 'status-strip alert';
+    document.getElementById('obs-result').style.display = 'flex';
+    document.getElementById('obs-result').innerHTML = '🚨 觀察結果包含嚴重項目，建議提前安排社工面談，不必等待觀察期結束。';
+  }
+}
+
+function escalate() {
+  alert('🚨 緊急升級處理已啟動。\n\n系統已：\n• 通知學校輔導主任\n• 發送緊急提示至班主任\n• 標記為需即時跟進\n\n請在15分鐘內聯絡相關人員。');
+}
+</script>
+</body>
+</html>
